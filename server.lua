@@ -53,23 +53,27 @@ RegisterNetEvent('qb-garbagejob:server:payDeposit', function()
     end
 end)
 
-QBCore.Functions.CreateCallback('qb-garbagejob:server:NextStop', function(source, cb, currentStop, currentStopNum, currLocation)
+QBCore.Functions.CreateCallback('qb-garbagejob:server:NextStop', function(source, cb)
     local Player = exports['qb-core']:GetPlayer(source)
     local CitizenId = Player.PlayerData.citizenid
+    local route = Routes[CitizenId]
+    if not route or route.stopsCompleted >= route.totalNumberOfStops then return cb(false, 0, 0) end
+    local currentStopNum = route.currentStop
+    local currentStop = route.stops[currentStopNum].stop
     local currStopCoords = Config.Locations['trashcan'][currentStop].coords
     currStopCoords = vector3(currStopCoords.x, currStopCoords.y, currStopCoords.z)
-    local distance = #(currLocation - currStopCoords)
+    local distance = #(GetEntityCoords(GetPlayerPed(source)) - currStopCoords)
     local newStop = 0
     local shouldContinue = false
     local newBagAmount = 0
 
-    if (math.random(100) >= Config.CryptoStickChance) and Config.GiveCryptoStick then
-        exports['qb-inventory']:AddItem(source, 'cryptostick', 1, false, false, 'qb-garbagejob:server:NextStop')
-        TriggerClientEvent('qb-inventory:client:ItemBox', source, sharedItems['cryptostick'], 'add')
-        TriggerClientEvent('QBCore:Notify', source, Lang:t('info.found_crypto'))
-    end
-
     if distance <= 20 then
+        if (math.random(100) >= Config.CryptoStickChance) and Config.GiveCryptoStick then
+            exports['qb-inventory']:AddItem(source, 'cryptostick', 1, false, false, 'qb-garbagejob:server:NextStop')
+            TriggerClientEvent('qb-inventory:client:ItemBox', source, sharedItems['cryptostick'], 'add')
+            TriggerClientEvent('QBCore:Notify', source, Lang:t('info.found_crypto'))
+        end
+
         if currentStopNum >= #Routes[CitizenId].stops then
             Routes[CitizenId].stopsCompleted = tonumber(Routes[CitizenId].stopsCompleted) + 1
             newStop = currentStop
@@ -85,6 +89,7 @@ QBCore.Functions.CreateCallback('qb-garbagejob:server:NextStop', function(source
             end
 
             Routes[CitizenId].actualPay = math.ceil(Routes[CitizenId].actualPay + totalNewPay)
+            Routes[CitizenId].currentStop = currentStopNum + 1
             Routes[CitizenId].stopsCompleted = tonumber(Routes[CitizenId].stopsCompleted) + 1
         end
     else

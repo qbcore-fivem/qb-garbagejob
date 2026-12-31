@@ -8,7 +8,6 @@ local garbageObject = nil
 local endBlip = nil
 local garbageBlip = nil
 local canTakeBag = true
-local currentStopNum = 0
 local PZone = nil
 local listen = false
 local finished = false
@@ -25,7 +24,6 @@ local function setupClient()
     amountOfBags = 0
     garbageObject = nil
     endBlip = nil
-    currentStopNum = 0
     if playerJob?.name == Config.Jobname then
         garbageBlip = AddBlipForCoord(Config.Locations['main'].coords.x, Config.Locations['main'].coords.y, Config.Locations['main'].coords.z)
         SetBlipSprite(garbageBlip, 318)
@@ -61,7 +59,6 @@ local function BringBackCar()
     amountOfBags = 0
     garbageObject = nil
     endBlip = nil
-    currentStopNum = 0
 end
 
 local function DeleteZone()
@@ -117,14 +114,12 @@ local function DeliverAnim()
     if Config.UseTarget and hasBag then
         local CL = Config.Locations['trashcan'][currentStop]
         hasBag = false
-        local pos = GetEntityCoords(ped)
         exports['qb-target']:RemoveTargetEntity(garbageVehicle)
         if (amountOfBags - 1) <= 0 then
             QBCore.Functions.TriggerCallback('qb-garbagejob:server:NextStop', function(hasMoreStops, nextStop, newBagAmount)
                 if hasMoreStops and nextStop ~= 0 then
                     -- Here he puts your next location and you are not finished working yet.
                     currentStop = nextStop
-                    currentStopNum = currentStopNum + 1
                     amountOfBags = newBagAmount
                     SetGarbageRoute()
                     QBCore.Functions.Notify(Lang:t('info.all_bags'))
@@ -142,7 +137,7 @@ local function DeliverAnim()
                         amountOfBags = 0
                     end
                 end
-            end, currentStop, currentStopNum, pos)
+            end)
         else
             -- You haven't delivered all bags here
             amountOfBags = amountOfBags - 1
@@ -261,7 +256,6 @@ local function RunWorkLoop()
                                             if hasMoreStops and nextStop ~= 0 then
                                                 -- Here he puts your next location and you are not finished working yet.
                                                 currentStop = nextStop
-                                                currentStopNum = currentStopNum + 1
                                                 amountOfBags = newBagAmount
                                                 SetGarbageRoute()
                                                 QBCore.Functions.Notify(Lang:t('info.all_bags'))
@@ -281,7 +275,7 @@ local function RunWorkLoop()
                                                     listen = false
                                                 end
                                             end
-                                        end, currentStop, currentStopNum, pos)
+                                        end)
                                         hasBag = false
                                     else
                                         -- You haven't delivered all bags here
@@ -469,7 +463,6 @@ RegisterNetEvent('qb-garbagejob:client:RequestRoute', function()
                             SetEntityAsMissionEntity(veh, true, true)
                             SetVehicleDoorsLocked(veh, 1)
                             currentStop = firstStop
-                            currentStopNum = 1
                             amountOfBags = totalBags
                             SetGarbageRoute()
                             TriggerEvent('vehiclekeys:client:SetOwner', QBCore.Functions.GetPlate(veh))
@@ -487,7 +480,6 @@ RegisterNetEvent('qb-garbagejob:client:RequestRoute', function()
                 end
             end
             currentStop = firstStop
-            currentStopNum = 1
             amountOfBags = totalBags
             SetGarbageRoute()
         else
